@@ -1,36 +1,93 @@
-# BacaAI — Asisten Baca Web
+# BacaAI: Asisten Baca Web
 
-Chrome Extension (Manifest V3, vanilla JS/HTML/CSS, tanpa build step) untuk membantu membaca konten web tanpa pindah tab:
+**Bahasa Indonesia** | [English](README.en.md)
 
-1. **Seleksi teks/kode** di halaman web mana pun, lalu **Simpan**, **Salin**, **Jelaskan**, **Ringkas**, atau **Terjemahkan**.
-2. **Potret area** lewat ikon toolbar atau `Alt+Shift+S`, lalu pratinjau hasil potret sebelum memilih **Simpan**, **Unduh**, **Jelaskan**, **Ringkas**, **Terjemahkan**, **Ekstrak Teks**, atau pertanyaan custom.
-3. **Library lokal** (`Alt+Shift+L`): daftar snippet teks/kode/gambar, pencarian, filter, favorit, edit, hapus, salin, unduh, proses AI pada snippet tersimpan, serta export/import JSON.
+BacaAI adalah Chrome Extension (Manifest V3, vanilla JS/HTML/CSS, tanpa build step) untuk membantu membaca konten web tanpa pindah tab. Seleksi teks atau potret area halaman, lalu minta BacaAI menjelaskan, meringkas, menerjemahkan, atau mengekstrak teksnya. Snippet yang ingin dibaca lagi bisa disimpan ke library lokal.
 
-Kasus pakai utamanya adalah dokumentasi teknis, artikel, materi belajar, dan pesan error saat ngoding. BacaAI dirancang sebagai asisten baca yang memberi penjelasan, bukan alat untuk mengerjakan ujian atau tugas yang dinilai.
+Awalnya BacaAI dibuat untuk membaca dokumentasi teknis, artikel, materi belajar, dan pesan error saat ngoding, supaya tidak perlu bolak-balik copy-paste ke chatbot. BacaAI dirancang sebagai asisten baca yang memberi penjelasan, bukan alat untuk mengerjakan ujian atau tugas yang dinilai.
 
-Tidak ada chat permanen, tidak ada sidebar permanen, tidak ada akun, dan tidak ada telemetry. Request AI hanya berjalan saat pengguna menekan tombol proses.
+Tidak ada chat permanen, tidak ada sidebar permanen, tidak ada akun, dan tidak ada telemetry. Request AI hanya berjalan saat kamu menekan tombol proses.
 
-## Instalasi dari ZIP
+## Fitur
 
-1. Unduh `bacaai.zip`, lalu ekstrak ke folder permanen. Folder ini jangan dihapus atau dipindah setelah extension dipasang.
-2. Buka `chrome://extensions` atau `brave://extensions`.
-3. Aktifkan **Developer mode**, klik **Load unpacked**, lalu pilih folder yang langsung berisi `manifest.json`.
-4. Pin ikon BacaAI ke toolbar.
-5. Buka **Extension options**, pilih provider, isi API key milikmu, lalu simpan.
+- **Seleksi teks/kode**: jelaskan, ringkas, terjemahkan, simpan, atau salin tanpa meninggalkan halaman.
+- **Potret area**: ambil bagian halaman sebagai gambar, periksa pratinjaunya, lalu jelaskan, ringkas, terjemahkan, ekstrak teksnya, simpan, atau unduh.
+- **Pertanyaan custom**: tanyakan hal spesifik tentang teks atau gambar yang dipilih.
+- **Library lokal**: simpan snippet teks, kode, dan gambar. Ada pencarian, filter, favorit, edit, hapus, salin, unduh, proses AI ulang, serta export/import JSON.
+- **Bring your own key**: pakai API key resmi milikmu dari Google Gemini, OpenAI, atau Anthropic Claude. Endpoint Custom OpenAI-compatible juga didukung untuk penggunaan lanjutan.
+- **Lokal dan privat**: snippet tersimpan di browser. Teks atau gambar hanya dikirim ke provider pilihanmu saat kamu menekan tombol proses AI.
+
+## Tutorial penggunaan
+
+### 1. Instal extension
+
+BacaAI belum tersedia di Chrome Web Store, jadi instalasi saat ini memakai mode developer:
+
+1. Clone repository ini atau unduh ZIP dari GitHub, lalu ekstrak ke folder permanen. Folder ini jangan dihapus atau dipindah setelah extension dipasang.
+
+   ```bash
+   git clone https://github.com/CL4Y0101/bacaai.git
+   ```
+
+2. Buka `chrome://extensions` di Chrome atau `brave://extensions` di Brave.
+3. Aktifkan **Developer mode** di pojok kanan atas.
+4. Klik **Load unpacked**, lalu pilih folder yang langsung berisi `manifest.json`.
+5. Pin ikon BacaAI ke toolbar lewat ikon puzzle.
 6. Refresh tab yang sudah terbuka sebelum extension dipasang, karena content script tidak masuk ke tab lama.
 
 Di macOS, tombol **Alt** pada shortcut adalah **Option**.
 
-## Cara pakai
+### 2. Hubungkan provider AI
 
-- **Teks/kode**: seleksi teks, klik tombol yang muncul, lalu pilih aksi. Tidak ada request AI otomatis.
-- **Potret area**: klik ikon BacaAI di toolbar atau tekan `Alt+Shift+S`, seret area yang ingin dibaca, periksa pratinjaunya, lalu pilih aksi. Tekan **ESC** untuk membatalkan.
-- **Tombol gunting melayang**: default mati. Bila kamu menginginkannya, aktifkan di Pengaturan bagian Tampilan.
-- **Library**: buka lewat `Alt+Shift+L` atau tautan di halaman Pengaturan. Operasi simpan, cari, edit, salin, dan unduh bekerja offline tanpa API key.
+1. Klik kanan ikon BacaAI, lalu pilih **Options**. Cara lain: buka `chrome://extensions`, cari BacaAI, lalu klik **Details** dan **Extension options**.
+2. Pilih provider. Untuk mulai tanpa biaya, Google Gemini dari Google AI Studio biasanya paling gampang karena ada free tier.
+3. Isi API key milikmu. Model bawaan boleh dipakai dulu.
+4. Klik **Simpan**.
+5. Klik **Tes koneksi (teks)** untuk memastikan key dan model teks bekerja.
+6. Bila kamu ingin memakai potret area, klik juga **Tes vision (gambar)**. Tes teks yang berhasil belum membuktikan model bisa membaca gambar.
 
-## Provider
+Tes koneksi memakai API sungguhan, jadi bisa memakai kuota atau biaya provider.
 
-Provider yang didukung:
+### 3. Jelaskan teks yang diseleksi
+
+1. Buka artikel, dokumentasi, atau halaman lain yang ingin dibaca.
+2. Seleksi teks atau kode yang membingungkan.
+3. Klik tombol **?** yang muncul di dekat seleksi.
+4. Pilih **Jelaskan**, **Ringkas**, atau **Terjemahkan**. Kamu juga bisa menulis pertanyaan sendiri, misalnya "jelaskan dengan contoh sederhana" atau "bagian mana yang paling penting".
+5. Baca hasilnya di panel kecil. Hasil bisa disalin bila perlu.
+
+Untuk kode, gunakan mode kode dan isi bahasanya bila BacaAI belum mengenalinya, misalnya `js`, `python`, atau `php`.
+
+### 4. Potret area halaman
+
+Fitur ini berguna untuk diagram, tabel, pesan error, slide, atau bagian halaman yang tidak bisa diseleksi sebagai teks.
+
+1. Klik ikon BacaAI di toolbar atau tekan `Alt+Shift+S`.
+2. Seret kotak mengelilingi area yang ingin dibaca.
+3. Periksa pratinjau hasil potret. Bila salah area, batalkan dengan **ESC** dan ulangi.
+4. Pilih **Jelaskan**, **Ringkas**, **Terjemahkan**, atau **Ekstrak Teks**. Kamu juga bisa menulis pertanyaan custom tentang gambarnya.
+5. Pilih **Simpan** bila potretnya ingin masuk library, atau **Unduh** bila ingin menyimpannya sebagai file JPG.
+
+Mode ini membutuhkan model yang mendukung input gambar (vision).
+
+### 5. Simpan dan baca lagi di Library
+
+1. Saat panel seleksi atau pratinjau potret terbuka, beri judul bila perlu, lalu klik **Simpan**.
+2. Buka Library dengan `Alt+Shift+L` atau tautan di halaman Pengaturan.
+3. Cari snippet berdasarkan kata kunci, filter berdasarkan jenisnya, atau tandai yang penting sebagai favorit.
+4. Snippet tersimpan bisa diedit, disalin, diunduh, dihapus, atau diproses lagi dengan AI.
+5. Gunakan export JSON untuk backup. Import JSON bisa dipakai untuk memindahkan library ke browser lain.
+
+Operasi simpan, cari, edit, salin, dan unduh bekerja offline tanpa API key. Hanya tombol proses AI yang memakai provider.
+
+### 6. Atur tampilan
+
+Buka Pengaturan bagian **Tampilan** bila kamu ingin mengubah cara BacaAI muncul di halaman:
+
+- **Tombol gunting melayang** default mati. Aktifkan hanya bila kamu memang ingin tombol potret area selalu terlihat di halaman. Tanpa tombol ini, potret area tetap bisa lewat ikon toolbar atau shortcut.
+- **Opasitas tombol dan panel** bisa diatur untuk kenyamanan visual.
+
+## Provider yang didukung
 
 - **Google Gemini**, API key dari Google AI Studio.
 - **OpenAI**, API key dari platform.openai.com.
@@ -39,28 +96,32 @@ Provider yang didukung:
 
 Yang dipakai adalah API key resmi masing-masing provider atau endpoint milikmu sendiri. BacaAI tidak memakai login akun ChatGPT, Claude, atau Gemini, dan tidak memakai API internal tidak resmi.
 
-Catatan:
-
-- Mode potret area membutuhkan model yang mendukung input gambar (vision).
-- Tes koneksi teks yang berhasil bukan bukti model bisa membaca gambar. Gunakan **Tes vision** di Pengaturan.
-- Tes koneksi memakai API sungguhan dan bisa memakai biaya atau kuota.
-- Gemini mengembalikan jawaban sekaligus. OpenAI, Anthropic, dan Custom mendukung streaming bila endpointnya mendukung.
+Gemini mengembalikan jawaban sekaligus. OpenAI, Anthropic, dan Custom mendukung streaming bila endpointnya mendukung.
 
 ## Privasi dan permission
 
 - Snippet dan gambar tersimpan lokal di IndexedDB origin extension. Tidak ada cloud sync dari BacaAI.
 - Teks atau potret gambar hanya dikirim ke provider yang kamu pilih saat kamu menekan tombol proses AI.
-- API key disimpan di `chrome.storage.local`. Ini bukan encrypted vault, jadi siapa pun yang memegang browser dan profilnya bisa membacanya.
+- API key disimpan di `chrome.storage.local`. Ini bukan encrypted vault, jadi siapa pun yang memegang browser dan profilnya bisa membacanya. Jangan pasang BacaAI dengan key pribadi di komputer bersama.
 - Permission `storage` dipakai untuk pengaturan dan preferensi tampilan.
 - Permission `activeTab` dan `scripting` dipakai untuk potret area dan injeksi content script saat extension diaktifkan dari toolbar.
 - Permission `downloads` dipakai untuk mengunduh potret gambar dan backup JSON.
 - Host permission permanen hanya untuk API resmi Anthropic, OpenAI, dan Google. Endpoint Custom meminta izin origin secara terpisah saat kamu menyimpan atau menguji pengaturannya.
 
+## Troubleshooting
+
+- **Tombol ? tidak muncul setelah seleksi teks**: refresh tab-nya. Tab yang dibuka sebelum extension dipasang belum memiliki content script BacaAI.
+- **Izin screenshot belum aktif**: klik ikon BacaAI di toolbar atau pakai `Alt+Shift+S`. Bila masih gagal, buka `chrome://extensions`, klik **Details** pada BacaAI, lalu atur **Site access** ke **On all sites**.
+- **Tes koneksi gagal**: periksa API key, nama model, kuota provider, dan koneksi internet. Untuk endpoint Custom, periksa juga base URL dan izin originnya.
+- **Potret area gagal diproses**: pastikan model yang dipilih mendukung vision, lalu jalankan **Tes vision (gambar)** di Pengaturan.
+- **Extension tidak jalan di halaman tertentu**: halaman sistem seperti `chrome://`, `brave://`, Chrome Web Store, halaman `file://`, dan PDF viewer bawaan memang dibatasi Chrome. BacaAI tidak membypass batasan itu.
+- **Capture dibatalkan sendiri**: tab, scroll, zoom, atau ukuran viewport berubah saat memotret. Ulangi potret tanpa menggeser halaman.
+
 ## Batasan
 
-- Tidak berjalan di halaman sistem seperti `chrome://`, `brave://`, Chrome Web Store, halaman `file://`, dan PDF viewer bawaan. Ini pembatasan Chrome dan tidak di-bypass.
-- Bila tab, scroll, zoom, atau ukuran viewport berubah saat memotret, capture dibatalkan dengan pesan yang jelas.
 - Hasil AI bisa keliru. Periksa kembali penjelasan, ringkasan, dan terjemahan sebelum dipakai untuk keputusan penting.
+- BacaAI membaca teks atau area yang kamu pilih. BacaAI tidak membaca seluruh halaman secara otomatis.
+- API key dan biaya pemakaian adalah tanggung jawab pengguna.
 
 ## Pengembangan
 
@@ -80,6 +141,20 @@ Jalankan test:
 ```bash
 node tests/run-tests.js
 ```
+
+## Kontribusi
+
+BacaAI masih early dan open source dengan lisensi MIT. Feel free untuk fork, oprek, buka issue, atau kirim pull request.
+
+Kontribusi yang paling membantu saat ini:
+
+- Laporan bug dengan langkah reproduksi yang jelas.
+- Perbaikan aksesibilitas dan pengalaman pengguna panel popup.
+- Dukungan provider atau model baru yang memakai API resmi.
+- Perbaikan dokumentasi dan terjemahan.
+- Test tambahan untuk capture, streaming, dan library.
+
+Sebelum membuka pull request, jalankan `node tests/run-tests.js` dan jelaskan perubahanmu secara singkat.
 
 ## Lisensi
 
