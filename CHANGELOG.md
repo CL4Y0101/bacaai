@@ -1,5 +1,9 @@
 # Changelog BacaAI
 
+## v0.1.1 - 2026-12-17
+
+Follow-up tanya lanjut di panel: setelah jawaban pertama selesai, muncul input "Tanya lanjut" di panel teks dan gambar. Pertanyaan lanjutan membawa konteks snippet/gambar dan jawaban sebelumnya, thread percakapan tampil di panel, dan konteks dibatasi (turn pertama plus turn terakhir) agar request tidak membengkak. Berlaku untuk semua provider (OpenAI/Custom/Anthropic streaming, Gemini non-streaming).
+
 ## v0.1.0 — 2026-12-17
 
 Rilis publik pertama BacaAI sebagai asisten baca web.
