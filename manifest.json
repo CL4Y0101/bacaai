@@ -1,0 +1,57 @@
+{
+  "action": {},
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "capture-region": {
+      "description": "Potret area untuk BacaAI",
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      }
+    },
+    "open-library": {
+      "description": "Buka Library BacaAI",
+      "suggested_key": {
+        "default": "Alt+Shift+L"
+      }
+    }
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "content.js"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "description": "Seleksi teks atau potret area untuk dijelaskan, diringkas, diterjemahkan, dan disimpan ke library lokal.",
+  "host_permissions": [
+    "https://api.anthropic.com/*",
+    "https://api.openai.com/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "name": "BacaAI - Asisten Baca Web",
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "options_page": "options.html",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "downloads"
+  ],
+  "version": "0.1.0"
+}

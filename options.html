@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BacaAI - Pengaturan</title>
+<style>
+  :root{
+    --bg:#111118; --card:#1b1b26; --text:#eceaf4; --muted:#9aa0b4;
+    --border:#2c2c3a; --accent:#c9c9d6; --accent-soft:#26262f; --accent-border:#3a3a4d;
+    --ok:#4ade80; --ok-bg:#14281a; --err:#f87171; --err-bg:#2a1414;
+    --warn-bg:#2a2111; --warn-border:#92600a;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);
+    margin:0;padding:32px 20px 64px;line-height:1.55;}
+  .wrap{max-width:680px;margin:0 auto;}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
+  header img{width:52px;height:52px;border-radius:14px;}
+  h1{font-size:22px;margin:0;}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 20px;}
+  .note{background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:12px;
+    padding:12px 16px;font-size:13px;margin-bottom:22px;color:var(--text);}
+  h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:24px 0 10px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  @media (max-width:560px){.grid{grid-template-columns:1fr;}}
+  .prov{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:14px 16px;
+    cursor:pointer;transition:border-color .15s, box-shadow .15s;position:relative;}
+  .prov:hover{border-color:var(--accent-border);}
+  .prov.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);}
+  .prov h3{margin:0 0 2px;font-size:15px;display:flex;align-items:center;gap:8px;}
+  .prov p{margin:0;font-size:12.5px;color:var(--muted);}
+  .badge{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;}
+  .b-free{background:var(--ok-bg);color:var(--ok);}
+  .b-pay{background:var(--accent-soft);color:var(--accent);}
+  .b-own{background:var(--accent-soft);color:var(--accent);}
+  .check{position:absolute;top:12px;right:12px;width:20px;height:20px;border-radius:50%;
+    border:2px solid var(--border);display:flex;align-items:center;justify-content:center;
+    font-size:12px;color:#14141c;}
+  .prov.sel .check{background:var(--accent);border-color:var(--accent);}
+  .prov.sel .check::after{content:"✓";}
+  .fields{background:var(--card);border:1px solid var(--border);border-radius:14px;
+    padding:16px;margin-top:10px;}
+  label{display:block;font-size:12.5px;font-weight:600;margin:12px 0 4px;}
+  label:first-child{margin-top:0;}
+  input[type=text],input[type=password],textarea{width:100%;border:1px solid var(--border);
+    border-radius:10px;padding:9px 12px;font-size:13.5px;font-family:inherit;
+    background:var(--bg);color:var(--text);outline:none;}
+  input:focus,textarea:focus{border-color:var(--accent);}
+  textarea{min-height:96px;resize:vertical;}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:4px;}
+  .httpwarn{display:none;background:var(--warn-bg);border:1px solid var(--warn-border);
+    border-radius:10px;padding:10px 14px;font-size:12.5px;margin-top:10px;}
+  .httpwarn.show{display:block;}
+  .actions{display:flex;gap:10px;align-items:center;margin-top:18px;flex-wrap:wrap;}
+  #save{background:var(--accent);color:#14141c;border:none;border-radius:12px;padding:11px 30px;
+    font-size:14px;font-weight:700;cursor:pointer;}
+  #save:hover{filter:brightness(.93);}
+  #test,#testVision{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;
+    padding:11px 20px;font-size:14px;font-weight:600;cursor:pointer;}
+  #test:hover,#testVision:hover{border-color:var(--accent);}
+  #test:disabled,#testVision:disabled{opacity:.55;cursor:default;}
+  .status{font-size:13px;font-weight:600;}
+  .status.ok{color:var(--ok);}
+  .status.err{color:var(--err);}
+  #testResult{font-size:12.5px;margin-top:10px;padding:10px 14px;border-radius:10px;display:none;}
+  #testResult.ok{display:block;background:var(--ok-bg);color:var(--ok);}
+  #testResult.err{display:block;background:var(--err-bg);color:var(--err);}
+  .links{margin-top:24px;font-size:13px;}
+  .links a{color:var(--accent);}
+  footer{margin-top:36px;font-size:12px;color:var(--muted);text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img id="logo" src="icons/icon128.png" alt="Logo BacaAI">
+    <div>
+      <h1>BacaAI</h1>
+      <p class="sub" style="margin:0">Asisten Baca Web — pengaturan provider</p>
+    </div>
+  </header>
+
+  <div class="note">
+    Catatan jujur: tidak ada "login dengan akun ChatGPT / Claude / Gemini" yang resmi untuk extension pihak ketiga.
+    Yang dipakai adalah <b>API key resmi</b> masing-masing provider, atau <b>endpoint custom</b> milikmu sendiri untuk penggunaan lanjutan.
+    Semua key tersimpan lokal di browser ini saja (bukan encrypted vault — siapa pun yang memegang laptop bisa membacanya).
+  </div>
+
+  <h2>1. Pilih provider</h2>
+  <div class="grid">
+    <div class="prov" data-p="gemini" role="button" tabindex="0">
+      <div class="check"></div>
+      <h3>Google Gemini <span class="badge b-free">ada free tier</span></h3>
+      <p>API key gratis dari Google AI Studio.</p>
+    </div>
+    <div class="prov" data-p="openai" role="button" tabindex="0">
+      <div class="check"></div>
+      <h3>OpenAI <span class="badge b-pay">bayar</span></h3>
+      <p>API key dari platform.openai.com.</p>
+    </div>
+    <div class="prov" data-p="anthropic" role="button" tabindex="0">
+      <div class="check"></div>
+      <h3>Anthropic Claude <span class="badge b-pay">bayar</span></h3>
+      <p>API key dari console.anthropic.com.</p>
+    </div>
+    <div class="prov" data-p="custom" role="button" tabindex="0">
+      <div class="check"></div>
+      <h3>Custom <span class="badge b-own">lanjutan</span></h3>
+      <p>Endpoint OpenAI-compatible apa pun. Mode potret area butuh model yang mendukung gambar (vision).</p>
+    </div>
+  </div>
+
+  <h2>2. Isi kredensial</h2>
+  <div class="fields" id="fieldsBox"><!-- diisi options.js --></div>
+
+  <h2>3. Gaya jawaban</h2>
+  <div class="fields">
+    <label for="systemPrompt">System prompt</label>
+    <textarea id="systemPrompt"></textarea>
+    <div class="hint">Instruksi gaya jawaban yang dipakai untuk semua provider.</div>
+  </div>
+
+  <div class="actions">
+    <button id="save">Simpan</button>
+    <button id="test">Tes koneksi (teks)</button>
+    <button id="testVision">Tes vision (gambar)</button>
+    <span class="status" id="status"></span>
+  </div>
+  <div class="hint" style="margin-top:8px">Tes memakai API sungguhan dan bisa kena biaya/kuota. "Tes koneksi" hanya membuktikan teks; "Tes vision" membuktikan model bisa membaca gambar.</div>
+  <div id="testResult"></div>
+
+  <h2>4. Pintasan</h2>
+  <div class="fields">
+    <div class="hint">Potret area: klik ikon BacaAI di toolbar atau shortcut keyboard. Tombol gunting melayang hanya muncul bila kamu mengaktifkannya di bagian Tampilan.</div>
+    <div class="hint">Buka Library: shortcut keyboard. Atur/ubah shortcut di <b>chrome://extensions/shortcuts</b> (Chrome memilih default bila konflik).</div>
+  </div>
+
+  <h2>5. Tampilan</h2>
+  <div class="fields">
+    <label style="font-weight:400"><input type="checkbox" id="showCutButton"> Tampilkan tombol gunting melayang di halaman</label>
+    <div class="hint">Default mati. Tanpa tombol ini, potret area tetap bisa lewat ikon toolbar atau shortcut keyboard.</div>
+    <label for="cutOpacity">Opasitas tombol gunting</label>
+    <input type="range" id="cutOpacity" min="70" max="100" step="5" value="100" style="width:100%">
+    <div class="hint"><span id="cutOpacityVal">100</span>% — kenyamanan visual saja. Berlaku langsung di tab yang sudah terbuka.</div>
+    <label for="panelOpacity">Opasitas panel popup</label>
+    <input type="range" id="panelOpacity" min="70" max="100" step="5" value="100" style="width:100%">
+    <div class="hint"><span id="panelOpacityVal">100</span>% — kenyamanan visual saja. Berlaku langsung di tab yang sudah terbuka.</div>
+  </div>
+
+  <div class="links">
+    <a href="library.html" id="openLibrary">Buka Library BacaAI</a>
+  </div>
+
+  <footer id="footer">BacaAI</footer>
+</div>
+<script src="defaults.js"></script>
+<script src="options.js"></script>
+</body>
+</html>
