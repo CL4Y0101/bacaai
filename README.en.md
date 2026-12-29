@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" alt="BacaAI" width="320">
+  </picture>
+</p>
+
 # BacaAI: Web Reading Assistant
 
 [Bahasa Indonesia](README.md) | **English**
