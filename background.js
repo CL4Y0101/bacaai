@@ -1,19 +1,4 @@
-/* BacaAI - background service worker v0.3.0
-   Arsitektur:
-   - Port "bacaai-stream": request AI (streaming) dengan requestId + AbortController.
-     {type:'ask', requestId, draft, question, action}
-     {type:'ask-snippet', requestId, snippetId, action, question}
-     {type:'stop', requestId}
-   - Pesan sekali jalan (runtime.sendMessage): capture-region, ui-pref-*,
-     save-text-snippet, finalize-image-snippet, delete-draft, download-image,
-     test, test-vision, save-ai-result, get-version.
-   - Storage: chrome.storage.local (settings kecil, TRUSTED_CONTEXTS),
-     IndexedDB origin extension (snippet + blob) via storage.js.
-*/
-
 importScripts('defaults.js', 'storage.js');
-
-/* ============ util ============ */
 
 function isValidRequestId(s) {
   return typeof s === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(s);
@@ -34,8 +19,6 @@ function checkSender(sender) {
 function extUrlPrefix() {
   return chrome.runtime.getURL('');
 }
-
-/* ============ config ============ */
 
 async function getConfig() {
   const stored = await chrome.storage.local.get(Object.keys(BACAAI_DEFAULTS));
@@ -60,11 +43,9 @@ function normalizeBaseUrl(url) {
 
 function authHeaders(apiKey) {
   const h = { 'Content-Type': 'application/json' };
-  if (apiKey) h['Authorization'] = 'Bearer ' + apiKey; /* jangan kirim Authorization kosong */
+  if (apiKey) h['Authorization'] = 'Bearer ' + apiKey;
   return h;
 }
-
-/* ============ fetch dengan timeout connect/idle/total ============ */
 
 function mapAbortError(e, ctrl) {
   if (e && e.name === 'AbortError') {
@@ -95,7 +76,6 @@ async function httpError(res, parsedJson) {
   return new Error(msg);
 }
 
-/* Mengembalikan { res, ctrl, done } - pemanggil wajib memanggil done() di akhir. */
 async function fetchHead(url, opts, timeouts, externalSignal) {
   const t = timeouts || {};
   const ctrl = new AbortController();
@@ -110,15 +90,13 @@ async function fetchHead(url, opts, timeouts, externalSignal) {
   }
   try {
     const res = await fetch(url, Object.assign({}, opts, { signal: ctrl.signal }));
-    clearTimeout(timers[0]); /* headers diterima: timeout koneksi selesai */
+    clearTimeout(timers[0]);
     return { res: res, ctrl: ctrl, done: done };
   } catch (e) {
     done();
     throw mapAbortError(e, ctrl);
   }
 }
-
-/* ============ parser SSE yang robust ============ */
 
 function sseDispatchOpenAI(eventName, data) {
   const t = data.trim();
@@ -127,8 +105,7 @@ function sseDispatchOpenAI(eventName, data) {
   try { j = JSON.parse(data); } catch (e) { return { parseError: true }; }
   if (j.error) return { error: (j.error.message || 'provider error') };
   const ch = j.choices && j.choices[0];
-  /* finish_reason hanya muncul di chunk terakhir (spek OpenAI); beberapa proxy
-     tidak mengirim [DONE], jadi ini terminator alternatif yang sah. */
+
   if (ch && ch.finish_reason) return { done: true };
   const tok = ch && ch.delta && ch.delta.content;
   if (tok) return { token: tok };
@@ -151,7 +128,6 @@ function sseDispatchAnthropic(eventName, data) {
   return null;
 }
 
-/* Membaca SSE stream. Melempar INCOMPLETE bila stream berakhir tanpa terminator. */
 async function readSSE(head, dispatch, onToken, timeouts) {
   const reader = head.res.body.getReader();
   const decoder = new TextDecoder();
@@ -183,14 +159,14 @@ async function readSSE(head, dispatch, onToken, timeouts) {
 
   const feedLine = (line) => {
     if (line === '') { dispatchEvent(); return; }
-    if (line.charAt(0) === ':') return; /* komentar/heartbeat */
+    if (line.charAt(0) === ':') return;
     if (line.indexOf('event:') === 0) { eventName = line.slice(6).trim(); return; }
     if (line.indexOf('data:') === 0) {
       const v = line.slice(5);
       dataLines.push(v.charAt(0) === ' ' ? v.slice(1) : v);
       return;
     }
-    /* id:, retry: diabaikan */
+
   };
 
   armIdle();
@@ -209,7 +185,7 @@ async function readSSE(head, dispatch, onToken, timeouts) {
       }
     }
     buf += decoder.decode();
-    /* Proses tail tanpa newline di akhir (jangan hilangkan baris terakhir). */
+
     if (buf) {
       const tail = buf.split('\n');
       for (let line of tail) {
@@ -231,8 +207,6 @@ async function readSSE(head, dispatch, onToken, timeouts) {
     throw err;
   }
 }
-
-/* ============ adapter provider ============ */
 
 async function streamOpenAICompatible({ url, apiKey, model, messages, onToken, signal }) {
   const endpoint = normalizeBaseUrl(url) + '/chat/completions';
@@ -268,7 +242,6 @@ async function streamAnthropic({ apiKey, model, system, messages, onToken, signa
   await readSSE(head, sseDispatchAnthropic, onToken);
 }
 
-/* Gemini: non-streaming (satu respons penuh). Dijelaskan jujur di UI/README. */
 async function askGemini({ apiKey, model, system, contents, onToken, signal }) {
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/'
     + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
@@ -292,8 +265,6 @@ async function askGemini({ apiKey, model, system, contents, onToken, signal }) {
   onToken(text);
 }
 
-/* ============ prompt builder (aksi eksplisit: jelaskan, ringkas, terjemahkan, ekstrak) ============ */
-
 const AI_ACTION_LABEL = {
   explain: 'Jelaskan',
   summarize: 'Ringkas',
@@ -303,7 +274,7 @@ const AI_ACTION_LABEL = {
 };
 
 function buildTextPrompt(text, action, question, isCode, language) {
-  /* text disimpan/dikirim apa adanya; trim hanya untuk validasi di pemanggil */
+
   const kind = isCode ? ('kode' + (language ? ' (' + language + ')' : '')) : 'teks';
   let instruction;
   switch (action) {
@@ -335,8 +306,6 @@ function buildImagePrompt(action, question) {
       return 'Jelaskan isi gambar berikut dalam Bahasa Indonesia dengan ringkas dan jelas.' + (q ? '\nPertanyaan: ' + q : '');
   }
 }
-
-/* ============ eksekusi request AI ============ */
 
 function blobToB64(blob) {
   return blob.arrayBuffer().then((ab) => {
@@ -482,8 +451,6 @@ async function runImageAsk(cfg, imageId, question, action, onToken, signal, hist
   return { provider: target.provider, model: target.model, prompt: prompt, streamed: target.provider !== 'gemini' };
 }
 
-/* ============ pipeline capture: snapshot sekali, crop saja yang keluar ============ */
-
 function computeCrop(rectCss, metrics, bmpW, bmpH) {
   for (const k of ['x', 'y', 'w', 'h']) {
     const v = rectCss[k];
@@ -494,7 +461,7 @@ function computeCrop(rectCss, metrics, bmpW, bmpH) {
       metrics.innerWidth <= 0 || metrics.innerHeight <= 0) {
     throw new Error('Metrik viewport tidak valid.');
   }
-  /* Konversi CSS px -> bitmap px dari ukuran aktual, bukan asumsi DPR. */
+
   const scaleX = bmpW / metrics.innerWidth;
   const scaleY = bmpH / metrics.innerHeight;
   if (!isFinite(scaleX) || !isFinite(scaleY) || scaleX <= 0 || scaleY <= 0) {
@@ -519,7 +486,7 @@ async function captureCropBlob(windowId, rectCss, metrics) {
   } catch (e) {
     const m = String((e && e.message) || e);
     if (/permission/i.test(m)) {
-      throw new Error('Izin screenshot ditahan browser. Buka brave://extensions > BacaAI > Details > Site access, pilih "On all sites", lalu coba lagi. (Alternatif: klik ikon BacaAI di toolbar / Alt+Shift+S dulu.)');
+      throw new Error('Izin screenshot ditahan browser. Buka brave://extensions > BacaAI > Details > Site access, pilih "On all sites", lalu coba lagi. (Alternatif: klik ikon BacaAI di toolbar dulu.)');
     }
     throw new Error('Gagal memotret layar: ' + m.slice(0, 160));
   }
@@ -537,7 +504,7 @@ async function captureCropBlob(windowId, rectCss, metrics) {
   } finally {
     bmp.close();
   }
-  /* dataUrl viewport penuh tidak disimpan/dikembalikan: hanya crop yang keluar */
+
 }
 
 async function makeThumbDataUrl(blob, maxSide) {
@@ -566,7 +533,7 @@ async function handleCapture(sender, msg) {
     captureCropBlob(windowId, msg.rect, msg.metrics),
     timeoutReject(20000, 'Gagal memotret layar: timeout 20 detik.')
   ]);
-  /* Validasi tab/window asal sesudah capture: jangan ambil tab lain. */
+
   const stillThere = await chrome.tabs.get(tabId).catch(() => null);
   let activeOk = false;
   try {
@@ -595,9 +562,7 @@ async function handleCapture(sender, msg) {
   return { id: id, blobId: blobId, thumb: thumb };
 }
 
-/* ============ port: streaming AI ============ */
-
-const activeRequests = new Map(); /* requestId -> AbortController */
+const activeRequests = new Map();
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'bacaai-stream') return;
@@ -622,7 +587,7 @@ chrome.runtime.onConnect.addListener((port) => {
         safePost({ type: 'error', requestId: '', message: 'requestId tidak valid.' });
         return;
       }
-      if (activeRequests.has(requestId)) return; /* cegah duplikat */
+      if (activeRequests.has(requestId)) return;
       const ctrl = new AbortController();
       activeRequests.set(requestId, ctrl);
       portRequests.add(requestId);
@@ -669,13 +634,13 @@ async function runDirectAsk(cfg, msg, onToken, signal, sender) {
     return runTextAsk(cfg, { text: draft.text, isCode: !!draft.isCode, language: draft.language || '' },
       msg.question, msg.action || 'explain', onToken, signal, msg.history);
   }
-  /* image: tanpa gambar valid -> error jelas, jangan fallback ke teks */
+
   if (!draft.imageId) throw new Error('Gambar tidak valid. Potret lagi.');
   return runImageAsk(cfg, draft.imageId, msg.question, msg.action || 'explain', onToken, signal, msg.history);
 }
 
 async function runSnippetAsk(cfg, msg, onToken, signal, sender) {
-  /* Hanya dari halaman extension tepercaya (library), bukan dari web. */
+
   const prefix = extUrlPrefix();
   const fromExt = sender.url && sender.url.indexOf(prefix) === 0;
   if (!fromExt) throw new Error('ask-snippet hanya dari halaman extension.');
@@ -691,8 +656,6 @@ async function runSnippetAsk(cfg, msg, onToken, signal, sender) {
   return runTextAsk(cfg, { text: s.content, isCode: s.type === 'code', language: s.language || '' },
     msg.question, action, onToken, signal, msg.history);
 }
-
-/* ============ pesan sekali jalan ============ */
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {
@@ -724,7 +687,7 @@ async function handleOneShot(msg, sender) {
       return { id: r.id, blobId: r.blobId, thumb: r.thumb };
     }
     case 'ui-pref-get': {
-      /* allowlist: hanya preferensi tampilan, bukan seluruh settings */
+
       const v = await chrome.storage.local.get(['bacaaiBtnLeft', 'bacaaiBtnTop', 'bacaaiCutOpacity', 'bacaaiPanelOpacity', 'bacaaiShowCutButton']);
       let op = Number(v.bacaaiCutOpacity);
       if (!isFinite(op)) op = 1;
@@ -816,7 +779,6 @@ async function handleOneShot(msg, sender) {
   }
 }
 
-/* Sanitasi config dari halaman options untuk tes: hanya field yang dikenal. */
 function sanitizeTestCfg(c) {
   c = c || {};
   const pick = (v) => (typeof v === 'string' ? v.slice(0, 500) : '');
@@ -829,8 +791,6 @@ function sanitizeTestCfg(c) {
     systemPrompt: pick(c.systemPrompt)
   };
 }
-
-/* ============ probe tes koneksi (non-streaming, prompt kecil) ============ */
 
 async function probeJson(url, opts, signal) {
   const head = await fetchHead(url, opts, { connectMs: 20000, totalMs: 60000 }, signal);
@@ -959,8 +919,6 @@ async function probeVision(cfg, target, imageDataUrl) {
   throw new Error('provider tidak dikenal');
 }
 
-/* ============ action toolbar & commands ============ */
-
 function flashBadge(text) {
   try {
     chrome.action.setBadgeText({ text: text });
@@ -973,7 +931,7 @@ async function enterCaptureOnTab(tabId) {
   try {
     await chrome.tabs.sendMessage(tabId, { type: 'bacaai-enter-capture' });
     return;
-  } catch (e) { /* content script mungkin belum terinject */ }
+  } catch (e) {}
   try {
     await chrome.scripting.executeScript({ target: { tabId: tabId }, files: ['content.js'] });
     await chrome.tabs.sendMessage(tabId, { type: 'bacaai-enter-capture' });
@@ -990,29 +948,12 @@ chrome.action.onClicked.addListener(async (tab) => {
   await enterCaptureOnTab(tab.id);
 });
 
-chrome.commands.onCommand.addListener(async (command) => {
-  if (command === 'open-library') {
-    chrome.tabs.create({ url: chrome.runtime.getURL('library.html') });
-    return;
-  }
-  if (command !== 'capture-region') return;
-  const tabs = await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []);
-  const tab = tabs && tabs[0];
-  if (!tab || typeof tab.id !== 'number' || !/^https?:\/\//.test(tab.url || '')) {
-    flashBadge('!');
-    return;
-  }
-  await enterCaptureOnTab(tab.id);
-});
-
-/* ============ init ============ */
-
 function initTrustedContexts() {
   try {
     if (chrome.storage && chrome.storage.local && chrome.storage.local.setAccessLevel) {
       chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
     }
-  } catch (e) { /* Chrome lama: abaikan */ }
+  } catch (e) {}
 }
 
 chrome.runtime.onInstalled.addListener(() => {

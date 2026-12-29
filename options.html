@@ -78,14 +78,14 @@
     <img id="logo" src="icons/icon128.png" alt="Logo BacaAI">
     <div>
       <h1>BacaAI</h1>
-      <p class="sub" style="margin:0">Asisten Baca Web — pengaturan provider</p>
+      <p class="sub" style="margin:0">Asisten Baca Web, pengaturan provider</p>
     </div>
   </header>
 
   <div class="note">
     Catatan jujur: tidak ada "login dengan akun ChatGPT / Claude / Gemini" yang resmi untuk extension pihak ketiga.
     Yang dipakai adalah <b>API key resmi</b> masing-masing provider, atau <b>endpoint custom</b> milikmu sendiri untuk penggunaan lanjutan.
-    Semua key tersimpan lokal di browser ini saja (bukan encrypted vault — siapa pun yang memegang laptop bisa membacanya).
+    Semua key tersimpan lokal di browser ini saja (bukan encrypted vault, siapa pun yang memegang laptop bisa membacanya).
   </div>
 
   <h2>1. Pilih provider</h2>
@@ -113,7 +113,7 @@
   </div>
 
   <h2>2. Isi kredensial</h2>
-  <div class="fields" id="fieldsBox"><!-- diisi options.js --></div>
+  <div class="fields" id="fieldsBox"></div>
 
   <h2>3. Gaya jawaban</h2>
   <div class="fields">
@@ -131,22 +131,16 @@
   <div class="hint" style="margin-top:8px">Tes memakai API sungguhan dan bisa kena biaya/kuota. "Tes koneksi" hanya membuktikan teks; "Tes vision" membuktikan model bisa membaca gambar.</div>
   <div id="testResult"></div>
 
-  <h2>4. Pintasan</h2>
-  <div class="fields">
-    <div class="hint">Potret area: klik ikon BacaAI di toolbar atau shortcut keyboard. Tombol gunting melayang hanya muncul bila kamu mengaktifkannya di bagian Tampilan.</div>
-    <div class="hint">Buka Library: shortcut keyboard. Atur/ubah shortcut di <b>chrome://extensions/shortcuts</b> (Chrome memilih default bila konflik).</div>
-  </div>
-
-  <h2>5. Tampilan</h2>
+  <h2>4. Tampilan</h2>
   <div class="fields">
     <label style="font-weight:400"><input type="checkbox" id="showCutButton"> Tampilkan tombol gunting melayang di halaman</label>
-    <div class="hint">Default mati. Tanpa tombol ini, potret area tetap bisa lewat ikon toolbar atau shortcut keyboard.</div>
+    <div class="hint">Default mati. Tanpa tombol ini, potret area tetap bisa lewat ikon toolbar.</div>
     <label for="cutOpacity">Opasitas tombol gunting</label>
     <input type="range" id="cutOpacity" min="70" max="100" step="5" value="100" style="width:100%">
-    <div class="hint"><span id="cutOpacityVal">100</span>% — kenyamanan visual saja. Berlaku langsung di tab yang sudah terbuka.</div>
+    <div class="hint"><span id="cutOpacityVal">100</span>%, kenyamanan visual saja. Berlaku langsung di tab yang sudah terbuka.</div>
     <label for="panelOpacity">Opasitas panel popup</label>
     <input type="range" id="panelOpacity" min="70" max="100" step="5" value="100" style="width:100%">
-    <div class="hint"><span id="panelOpacityVal">100</span>% — kenyamanan visual saja. Berlaku langsung di tab yang sudah terbuka.</div>
+    <div class="hint"><span id="panelOpacityVal">100</span>%, kenyamanan visual saja. Berlaku langsung di tab yang sudah terbuka.</div>
   </div>
 
   <div class="links">

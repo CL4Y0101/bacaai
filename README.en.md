@@ -43,8 +43,6 @@ BacaAI is not on the Chrome Web Store yet, so installation currently uses develo
 5. Pin the BacaAI icon to the toolbar from the puzzle icon.
 6. Refresh any tab that was already open before installation, because the content script is not injected into old tabs.
 
-On macOS, the **Alt** key in shortcuts is **Option**.
-
 ### 2. Connect an AI provider
 
 1. Right-click the BacaAI icon and choose **Options**. Alternatively, open `chrome://extensions`, find BacaAI, then open **Details** and **Extension options**.
@@ -71,7 +69,7 @@ For code, use code mode and enter the language if BacaAI does not recognize it, 
 
 This is useful for diagrams, tables, error messages, slides, and page content that cannot be selected as text.
 
-1. Click the BacaAI toolbar icon or press `Alt+Shift+S`.
+1. Click the BacaAI toolbar icon.
 2. Drag a box around the area you want to read.
 3. Check the capture preview. If you selected the wrong area, cancel with **ESC** and try again.
 4. Choose **Jelaskan** (Explain), **Ringkas** (Summarize), **Terjemahkan** (Translate), or **Ekstrak Teks** (Extract Text). You can also write a custom question about the image.
@@ -82,7 +80,7 @@ This mode requires a model that supports image input (vision).
 ### 5. Save and revisit snippets in the Library
 
 1. While the selection panel or capture preview is open, add a title if needed, then click **Simpan** (Save).
-2. Open the Library with `Alt+Shift+L` or the link on the Settings page.
+2. Open the Library from the link on the Settings page.
 3. Search snippets by keyword, filter by type, or mark important ones as favorites.
 4. Saved snippets can be edited, copied, downloaded, deleted, or processed again with AI.
 5. Use JSON export for backups. JSON import can move your library to another browser.
@@ -93,7 +91,7 @@ Saving, searching, editing, copying, and downloading work offline without an API
 
 Open Settings, section **Tampilan** (Appearance), if you want to change how BacaAI appears on pages:
 
-- The **floating scissors button** is off by default. Turn it on only if you want a capture button always visible on pages. Without it, region capture still works from the toolbar icon or shortcut.
+- The **floating scissors button** is off by default. Turn it on only if you want a capture button always visible on pages. Without it, region capture still works from the toolbar icon.
 - **Button and panel opacity** can be adjusted for visual comfort.
 
 ## Supported providers
@@ -120,7 +118,7 @@ Gemini returns its answer all at once. OpenAI, Anthropic, and Custom support str
 ## Troubleshooting
 
 - **The ? button does not appear after selecting text**: refresh the tab. Tabs opened before installation do not have the BacaAI content script yet.
-- **Screenshot permission is not active**: click the BacaAI toolbar icon or use `Alt+Shift+S`. If it still fails, open `chrome://extensions`, click **Details** on BacaAI, and set **Site access** to **On all sites**.
+- **Screenshot permission is not active**: click the BacaAI toolbar icon. If it still fails, open `chrome://extensions`, click **Details** on BacaAI, and set **Site access** to **On all sites**.
 - **Connection test fails**: check the API key, model name, provider quota, and internet connection. For a Custom endpoint, also check the base URL and origin permission.
 - **Region capture cannot be processed**: make sure the selected model supports vision, then run **Tes vision (gambar)** in Settings.
 - **The extension does not work on a specific page**: system pages such as `chrome://`, `brave://`, the Chrome Web Store, `file://` pages, and the built-in PDF viewer are restricted by Chrome. BacaAI does not bypass those restrictions.

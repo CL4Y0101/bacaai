@@ -1,13 +1,9 @@
-/* BacaAI - library.js v0.3.0
-   Semua operasi CRUD/search/copy/download berjalan offline tanpa API key.
-   Hanya "Proses AI" yang memakai provider terkonfigurasi.
-*/
 (function () {
   'use strict';
 
   const $ = (id) => document.getElementById(id);
   const grid = $('grid'), emptyEl = $('empty'), statsEl = $('stats');
-  const objectUrls = new Map(); /* snippetId -> objectURL, di-revoke saat refresh */
+  const objectUrls = new Map();
 
   let filter = { q: '', type: 'all', favorite: false };
 
@@ -160,8 +156,6 @@
     return card;
   }
 
-  /* ---------- edit ---------- */
-
   let editingId = null;
   function openEdit(s) {
     editingId = s.id;
@@ -189,8 +183,6 @@
     } catch (e) { toast('Gagal: ' + e.message); }
   });
 
-  /* ---------- hasil AI tersimpan ---------- */
-
   async function openResults(s) {
     const fresh = await BacaAIStore.getSnippet(s.id);
     const list = $('resultsList');
@@ -216,8 +208,6 @@
     $('resultsDialog').showModal();
   }
   $('resultsClose').addEventListener('click', () => $('resultsDialog').close());
-
-  /* ---------- proses AI pada snippet tersimpan ---------- */
 
   let aiPort = null, aiRequestId = null, aiSnippet = null, aiRaw = '', aiMeta = null, aiAction = 'explain';
 
@@ -299,7 +289,7 @@
     $('aiSaveResult').style.display = aiRaw.trim() ? '' : 'none';
     if (aiMeta) {
       $('aiTarget').textContent = 'Via ' + (aiMeta.provider || '') + ' / ' + (aiMeta.model || '') +
-        ' — ' + (aiMeta.streamed === false ? 'respons penuh (tanpa streaming)' : 'streaming');
+        ', ' + (aiMeta.streamed === false ? 'respons penuh (tanpa streaming)' : 'streaming');
     }
     disconnectAi();
   }
@@ -358,8 +348,6 @@
     } catch (e) { toast('Gagal: ' + e.message); }
   });
 
-  /* ---------- export / import ---------- */
-
   $('btnExport').addEventListener('click', async () => {
     try {
       const data = await BacaAIStore.exportJson();
@@ -417,8 +405,6 @@
   });
 
   $('btnSettings').addEventListener('click', () => { location.href = 'options.html'; });
-
-  /* ---------- filter ---------- */
 
   let searchTimer = null;
   $('search').addEventListener('input', (e) => {

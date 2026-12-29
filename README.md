@@ -43,8 +43,6 @@ BacaAI belum tersedia di Chrome Web Store, jadi instalasi saat ini memakai mode 
 5. Pin ikon BacaAI ke toolbar lewat ikon puzzle.
 6. Refresh tab yang sudah terbuka sebelum extension dipasang, karena content script tidak masuk ke tab lama.
 
-Di macOS, tombol **Alt** pada shortcut adalah **Option**.
-
 ### 2. Hubungkan provider AI
 
 1. Klik kanan ikon BacaAI, lalu pilih **Options**. Cara lain: buka `chrome://extensions`, cari BacaAI, lalu klik **Details** dan **Extension options**.
@@ -71,7 +69,7 @@ Untuk kode, gunakan mode kode dan isi bahasanya bila BacaAI belum mengenalinya, 
 
 Fitur ini berguna untuk diagram, tabel, pesan error, slide, atau bagian halaman yang tidak bisa diseleksi sebagai teks.
 
-1. Klik ikon BacaAI di toolbar atau tekan `Alt+Shift+S`.
+1. Klik ikon BacaAI di toolbar.
 2. Seret kotak mengelilingi area yang ingin dibaca.
 3. Periksa pratinjau hasil potret. Bila salah area, batalkan dengan **ESC** dan ulangi.
 4. Pilih **Jelaskan**, **Ringkas**, **Terjemahkan**, atau **Ekstrak Teks**. Kamu juga bisa menulis pertanyaan custom tentang gambarnya.
@@ -82,7 +80,7 @@ Mode ini membutuhkan model yang mendukung input gambar (vision).
 ### 5. Simpan dan baca lagi di Library
 
 1. Saat panel seleksi atau pratinjau potret terbuka, beri judul bila perlu, lalu klik **Simpan**.
-2. Buka Library dengan `Alt+Shift+L` atau tautan di halaman Pengaturan.
+2. Buka Library lewat tautan di halaman Pengaturan.
 3. Cari snippet berdasarkan kata kunci, filter berdasarkan jenisnya, atau tandai yang penting sebagai favorit.
 4. Snippet tersimpan bisa diedit, disalin, diunduh, dihapus, atau diproses lagi dengan AI.
 5. Gunakan export JSON untuk backup. Import JSON bisa dipakai untuk memindahkan library ke browser lain.
@@ -93,7 +91,7 @@ Operasi simpan, cari, edit, salin, dan unduh bekerja offline tanpa API key. Hany
 
 Buka Pengaturan bagian **Tampilan** bila kamu ingin mengubah cara BacaAI muncul di halaman:
 
-- **Tombol gunting melayang** default mati. Aktifkan hanya bila kamu memang ingin tombol potret area selalu terlihat di halaman. Tanpa tombol ini, potret area tetap bisa lewat ikon toolbar atau shortcut.
+- **Tombol gunting melayang** default mati. Aktifkan hanya bila kamu memang ingin tombol potret area selalu terlihat di halaman. Tanpa tombol ini, potret area tetap bisa lewat ikon toolbar.
 - **Opasitas tombol dan panel** bisa diatur untuk kenyamanan visual.
 
 ## Provider yang didukung
@@ -120,7 +118,7 @@ Gemini mengembalikan jawaban sekaligus. OpenAI, Anthropic, dan Custom mendukung 
 ## Troubleshooting
 
 - **Tombol ? tidak muncul setelah seleksi teks**: refresh tab-nya. Tab yang dibuka sebelum extension dipasang belum memiliki content script BacaAI.
-- **Izin screenshot belum aktif**: klik ikon BacaAI di toolbar atau pakai `Alt+Shift+S`. Bila masih gagal, buka `chrome://extensions`, klik **Details** pada BacaAI, lalu atur **Site access** ke **On all sites**.
+- **Izin screenshot belum aktif**: klik ikon BacaAI di toolbar. Bila masih gagal, buka `chrome://extensions`, klik **Details** pada BacaAI, lalu atur **Site access** ke **On all sites**.
 - **Tes koneksi gagal**: periksa API key, nama model, kuota provider, dan koneksi internet. Untuk endpoint Custom, periksa juga base URL dan izin originnya.
 - **Potret area gagal diproses**: pastikan model yang dipilih mendukung vision, lalu jalankan **Tes vision (gambar)** di Pengaturan.
 - **Extension tidak jalan di halaman tertentu**: halaman sistem seperti `chrome://`, `brave://`, Chrome Web Store, halaman `file://`, dan PDF viewer bawaan memang dibatasi Chrome. BacaAI tidak membypass batasan itu.

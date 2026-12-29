@@ -3,20 +3,6 @@
   "background": {
     "service_worker": "background.js"
   },
-  "commands": {
-    "capture-region": {
-      "description": "Potret area untuk BacaAI",
-      "suggested_key": {
-        "default": "Alt+Shift+S"
-      }
-    },
-    "open-library": {
-      "description": "Buka Library BacaAI",
-      "suggested_key": {
-        "default": "Alt+Shift+L"
-      }
-    }
-  },
   "content_scripts": [
     {
       "js": [

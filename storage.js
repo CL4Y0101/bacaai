@@ -1,15 +1,3 @@
-/* BacaAI - lapisan storage IndexedDB (origin extension).
-   Dipakai service worker (importScripts) dan library.html (script tag).
-   Jangan dipakai dari content script (origin website) - lihat background.js.
-
-   Skema v1:
-   - store "snippets": keyPath id
-     { id, type: 'text'|'code'|'image', title, content, imageBlobId,
-       language, tags[], favorite, sourceUrl, sourceTitle,
-       status: 'draft'|'saved', createdAt, updatedAt, aiResults[] }
-   - store "blobs": keyPath id -> { id, mime, blob, createdAt }
-*/
-
 var BACAAI_SCHEMA_VERSION = 1;
 
 function bacaaiGenId() {
@@ -29,7 +17,6 @@ function bacaaiIsHttpUrl(u) {
   } catch (e) { return false; }
 }
 
-/* Validasi satu record snippet. mode 'import' lebih longgar untuk id/createdAt. */
 function bacaaiValidateSnippet(s) {
   const errs = [];
   if (!s || typeof s !== 'object') return ['bukan object'];
@@ -55,7 +42,7 @@ function bacaaiValidateSnippet(s) {
       if (typeof r.answer.length === 'number' && r.answer.length > 1000000) { errs.push('aiResult terlalu besar'); break; }
     }
   }
-  /* Jangan pernah menyimpan kredensial di record snippet */
+
   for (const k of Object.keys(s)) {
     if (/key|token|secret|authorization|password/i.test(k)) errs.push('field terlarang: ' + k);
   }
@@ -70,7 +57,6 @@ function bacaaiValidateBlobMeta(m) {
   return errs;
 }
 
-/* Validasi file import. Mengembalikan {ok, errors[], warnings[], stats}. */
 function bacaaiValidateImport(obj) {
   const errors = [];
   const warnings = [];
@@ -224,7 +210,7 @@ var BacaAIStore = (function () {
       if (!cur) return false;
       await reqPromise(st.delete(id));
       if (cur.imageBlobId) {
-        /* hapus blob hanya jika tidak dipakai snippet lain */
+
         const all = await reqPromise(st.getAll());
         const stillUsed = all.some((s) => s.imageBlobId === cur.imageBlobId);
         if (!stillUsed) {
@@ -272,7 +258,6 @@ var BacaAIStore = (function () {
     return r.id;
   }
 
-  /* Hapus draft lebih tua dari TTL. Dipanggil saat startup. */
   async function cleanupDrafts() {
     const L = (typeof BACAAI_LIMITS !== 'undefined') ? BACAAI_LIMITS : { draftTtlMs: 604800000 };
     const cutoff = bacaaiNow() - L.draftTtlMs;
@@ -305,7 +290,6 @@ var BacaAIStore = (function () {
     return new Blob([bytes], { type: m[1] });
   }
 
-  /* Export: gambar disertakan sebagai dataUrl tervalidasi (hanya saat export). */
   async function exportJson() {
     const snippets = await listSnippets({ status: 'saved' });
     const blobs = [];
@@ -323,7 +307,6 @@ var BacaAIStore = (function () {
     return { app: 'bacaai', schemaVersion: BACAAI_SCHEMA_VERSION, exportedAt: new Date().toISOString(), snippets, blobs };
   }
 
-  /* Import: validasi ketat, konflik ID di-remap (tidak menimpa diam-diam). */
   async function importJson(obj) {
     const v = bacaaiValidateImport(obj);
     if (!v.ok) throw new Error('import tidak valid: ' + v.errors.join(' | '));
@@ -333,7 +316,7 @@ var BacaAIStore = (function () {
     const idMap = {};
     let imported = 0, remapped = 0;
     const now = bacaaiNow();
-    /* 1. tulis blob dulu */
+
     for (const b of (obj.blobs || [])) {
       let newId = b.id;
       if (existingIds[newId] || idMap[newId]) { newId = bacaaiGenId(); }
@@ -341,7 +324,7 @@ var BacaAIStore = (function () {
       const blob = dataUrlToBlob(b.dataUrl);
       await putBlob(newId, b.mime, blob);
     }
-    /* 2. tulis snippet dalam satu transaksi */
+
     await txPromise(['snippets'], 'readwrite', async (tx) => {
       const st = tx.objectStore('snippets');
       for (const s of obj.snippets) {

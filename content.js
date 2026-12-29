@@ -1,37 +1,28 @@
-/* BacaAI - content script v0.3.0
-   - Tombol "?" untuk seleksi teks/kode -> popup aksi (Simpan/Salin/Tanya AI).
-   - Tombol gunting draggable -> capture area -> preview -> Simpan/Unduh/Proses AI.
-   - State draft eksplisit; hidePanel() tidak pernah menghapus draft.
-   - Capture sekali per snapshot; retry/reuse memakai gambar yang sama.
-   - Tidak ada request AI otomatis.
-*/
 (function () {
   'use strict';
   if (window.__bacaaiLoaded) return;
   window.__bacaaiLoaded = true;
 
-  /* ============ state ============ */
   let host = null;
   let shadow = null;
-  let qBtn = null;        /* tombol "?" seleksi */
-  let cutBtn = null;      /* tombol gunting */
-  let panel = null;       /* popup */
-  let draft = null;       /* {kind:'text',text,isCode,language,sourceUrl,sourceTitle}
-                             | {kind:'image',imageId,thumb,title,sourceUrl,sourceTitle} */
+  let qBtn = null;
+  let cutBtn = null;
+  let panel = null;
+  let draft = null;
+
   let port = null;
   let currentRequestId = null;
   let lastRaw = '';
   let lastMeta = null;
   let answering = false;
   let expectDisconnect = false;
-  let captureSession = null; /* {overlay, rectEl, startX, startY, cancelled, ...listeners} */
+  let captureSession = null;
   let currentAction = 'explain';
-  let conversation = []; /* [{role, text, display}] konteks follow-up panel ini */
-  let pendingTurn = null; /* turn user yang sedang menunggu jawaban */
+  let conversation = [];
+  let pendingTurn = null;
 
   const MIN_SEL = 3;
 
-  /* ============ css (dark mode) ============ */
   const CSS = `
     .jbtn{position:fixed;z-index:2147483647;width:34px;height:34px;border-radius:50%;
       border:1px solid rgba(255,255,255,.13);background:rgba(22,22,30,.66);color:#d8d8e2;
@@ -104,7 +95,7 @@
     shadow = host.attachShadow({ mode: 'open' });
     const st = document.createElement('style');
     st.textContent = CSS;
-    shadow.appendChild(st); /* style HARUS di dalam shadow root agar berlaku */
+    shadow.appendChild(st);
   }
 
   function el(tag, cls, html) {
@@ -114,13 +105,11 @@
     return e;
   }
 
-  /* escape HTML: renderer tidak pernah memasukkan raw HTML */
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  /* mini markdown: escape dulu, lalu bold/code/fenced-code/list */
   function md(src) {
     let h = esc(src);
     const blocks = [];
@@ -146,8 +135,6 @@
     setTimeout(() => t.remove(), ms || 3500);
   }
 
-  /* ============ messaging ke background ============ */
-
   function bg(msg) {
     return chrome.runtime.sendMessage(msg);
   }
@@ -164,13 +151,11 @@
     bg({ type: 'ui-pref-set', left: left, top: top }).catch(() => {});
   }
 
-  /* ============ tombol gunting (draggable) ============ */
-
   function initScissors() {
     ensureHost();
     if (cutBtn) return;
     cutBtn = el('button', 'jbtn jcut', '&#9986;');
-    cutBtn.title = 'Potret area dengan BacaAI (atau Alt+Shift+S)';
+    cutBtn.title = 'Potret area dengan BacaAI';
     cutBtn.setAttribute('aria-label', 'Potret area untuk BacaAI');
     shadow.appendChild(cutBtn);
     loadBtnPos().then((p) => {
@@ -179,7 +164,7 @@
       if (typeof p.top === 'number') cutBtn.style.top = p.top + 'px';
       else cutBtn.style.bottom = '18px';
       cutBtn.style.opacity = String(p.cutOpacity);
-      /* var CSS menembus shadow DOM, jadi panel ikut transparan */
+
       if (host) host.style.setProperty('--bacaai-panel-alpha', String(p.panelAlpha));
     });
     let sx, sy, ox, oy, moved;
@@ -209,8 +194,6 @@
     });
   }
 
-  /* ============ tombol "?" seleksi teks ============ */
-
   function inPasswordField(node) {
     let n = node;
     while (n && n !== document.documentElement) {
@@ -224,12 +207,12 @@
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return null;
     const raw = sel.toString();
-    if (!raw || raw.trim().length < MIN_SEL) return null; /* trim hanya untuk validasi */
+    if (!raw || raw.trim().length < MIN_SEL) return null;
     const node = sel.anchorNode;
     if (node && inPasswordField(node)) return null;
     const range = sel.getRangeAt(0);
     const rect = range.getBoundingClientRect();
-    /* deteksi kode: ancestor pre/code atau class language-* */
+
     let isCode = false, language = '';
     let n = node && node.parentNode;
     let depth = 0;
@@ -293,14 +276,12 @@
     }
   });
 
-  /* ============ draft teks ============ */
-
   function startTextDraft(info) {
     hideQBtn();
     discardDraft();
     draft = {
       kind: 'text',
-      text: info.raw, /* mentah: spasi/tab/newline dipertahankan */
+      text: info.raw,
       isCode: info.isCode,
       language: info.language,
       sourceUrl: location.href,
@@ -310,12 +291,10 @@
     openPanel('text', info.rect);
   }
 
-  /* ============ capture mode ============ */
-
   function enterCaptureMode() {
-    if (captureSession) return; /* idempotent */
+    if (captureSession) return;
     hideQBtn();
-    closePanel(); /* draft baru: buang draft lama secara eksplisit */
+    closePanel();
     ensureHost();
     const overlay = el('div', 'jcap');
     const rectEl = el('div', 'jcap-rect');
@@ -376,7 +355,6 @@
     for (const [t, ev, fn] of session.listeners) t.addEventListener(ev, fn);
   }
 
-  /* cleanup idempotent: lepas SEMUA listener, pulihkan, tandai batal */
   function cleanupCapture() {
     const s = captureSession;
     captureSession = null;
@@ -399,7 +377,7 @@
       innerWidth: window.innerWidth, innerHeight: window.innerHeight,
       dpr: window.devicePixelRatio || 1
     };
-    /* Sembunyikan seluruh UI BacaAI agar tidak ikut terpotret, sinkron dengan paint. */
+
     const prevDisplay = host.style.display;
     host.style.display = 'none';
     await paintSync();
@@ -415,7 +393,7 @@
       openPanel('image', rect);
       return;
     }
-    /* Validasi metrik sesudah capture: scroll/zoom/resize membatalkan. */
+
     const now = {
       scrollX: window.scrollX, scrollY: window.scrollY,
       innerWidth: window.innerWidth, innerHeight: window.innerHeight,
@@ -431,8 +409,8 @@
     }
     draft = {
       kind: 'image',
-      snippetId: res.id, /* id snippet (untuk Simpan/Unduh) */
-      imageId: res.blobId, /* id blob (untuk request AI) */
+      snippetId: res.id,
+      imageId: res.blobId,
       thumb: res.thumb,
       title: '',
       sourceUrl: location.href,
@@ -442,10 +420,8 @@
     openPanel('image', rect);
   }
 
-  /* ============ panel ============ */
-
   function hidePanel() {
-    /* hanya cleanup UI; draft TIDAK disentuh */
+
     if (panel) { panel.remove(); panel = null; }
     if (port) {
       expectDisconnect = true;
@@ -462,9 +438,9 @@
   function discardDraft() { draft = null; }
 
   function closePanel() {
-    /* ✕ / ESC: tutup UI dan buang draft memori (draft gambar sudah aman di IDB) */
+
     if (draft && draft.kind === 'image' && draft.imageId && !draft.savedOnce) {
-      /* biarkan sebagai draft di library; cleanup TTL yang menghapus */
+
     }
     hidePanel();
     discardDraft();
@@ -483,7 +459,7 @@
   }
 
   function openPanel(mode, anchorRect) {
-    hidePanel(); /* UI lama dihancurkan; draft tetap milik pemanggil */
+    hidePanel();
     ensureHost();
     panel = el('div', 'jpanel');
     panel.setAttribute('role', 'dialog');
@@ -501,11 +477,11 @@
     else buildTextBody(body);
     shadow.appendChild(panel);
     placePanel(panel, anchorRect);
-    /* drag panel via header */
+
     let px, py, pox, poy, pmoved;
     head.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
-      if (e.target && e.target.closest && e.target.closest('.jx')) return; /* tombol close */
+      if (e.target && e.target.closest && e.target.closest('.jx')) return;
       pmoved = false; px = e.clientX; py = e.clientY;
       const r = panel.getBoundingClientRect(); pox = r.left; poy = r.top;
       const mm = (ev) => {
@@ -569,8 +545,6 @@
     body.appendChild(follow);
     return { ans: ans, stop: stop, copy: copy, thread: thread, follow: follow, followInput: followInput };
   }
-
-  /* ---- body teks ---- */
 
   function buildTextBody(body) {
     const prev = el('pre', 'jprev', esc(draft.text));
@@ -648,8 +622,6 @@
     const a = answerEls(body);
     body._jawab = a;
   }
-
-  /* ---- body gambar ---- */
 
   function buildImageBody(body) {
     if (draft.error || !draft.imageId) {
@@ -753,11 +725,9 @@
   function historyForRequest() {
     const turns = conversation.map((turn) => ({ role: turn.role, text: turn.text }));
     if (turns.length <= 10) return turns;
-    /* jaga turn pertama (konteks snippet/gambar) + 8 turn terakhir */
+
     return [turns[0]].concat(turns.slice(-8));
   }
-
-  /* ============ port client: requestId, stop, stale-guard ============ */
 
   function ensurePort() {
     if (port) return;
@@ -784,7 +754,7 @@
   }
 
   function onPortMessage(m) {
-    if (!m || m.requestId !== currentRequestId) return; /* abaikan respons basi */
+    if (!m || m.requestId !== currentRequestId) return;
     const body = panel && panel.querySelector('.jbody');
     const a = body && body._jawab;
     if (!a) return;
@@ -803,7 +773,7 @@
       a.stop.style.display = 'none';
       const err = el('div', 'jerr', esc(m.message || 'Terjadi kesalahan.'));
       if (lastRaw) {
-        /* simpan parsial sebagai parsial: jawaban tetap tampil + tombol salin */
+
         a.ans.after(err);
         a.copy.style.display = '';
         commitTurn(a);
@@ -901,7 +871,7 @@
       toast('Gagal menghubungi extension.');
       return;
     }
-    /* hapus indikator loading saat konten jawaban pertama muncul */
+
     const obs = new MutationObserver(() => {
       if (a.ans.innerHTML) { loading.remove(); obs.disconnect(); }
     });
@@ -928,11 +898,9 @@
     currentRequestId = null;
   }
 
-  /* ============ keyboard global ============ */
-
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (captureSession) return; /* ditangani listener capture sendiri */
+    if (captureSession) return;
     if (panel) {
       if (answering) stopAsk('dibatalkan');
       closePanel();
@@ -944,14 +912,11 @@
     }
   });
 
-  /* pesan dari background (ikon toolbar / shortcut) */
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg && msg.type === 'bacaai-enter-capture') {
       enterCaptureMode();
     }
   });
-
-  /* ============ init ============ */
 
   loadBtnPos().then((p) => {
     ensureHost();
@@ -959,7 +924,6 @@
     if (p.showCutButton) initScissors();
   });
 
-  /* preferensi tampilan bisa diubah dari Settings; terapkan langsung tanpa reload tab */
   try {
     chrome.storage.onChanged.addListener((chg, area) => {
       if (area !== 'local') return;

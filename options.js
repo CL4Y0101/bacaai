@@ -1,7 +1,3 @@
-/* BacaAI - options.js v0.3.0
-   Alur Simpan/Tes: validasi -> (custom: peringatan HTTP + izin origin via user gesture)
-   -> simpan / panggil API. Error permission tidak pernah ditelan.
-*/
 (function () {
   'use strict';
 
@@ -9,8 +5,6 @@
 
   const $ = (id) => document.getElementById(id);
   const val = (id) => { const e = $(id); return e ? e.value : ''; };
-
-  /* ---------- render ---------- */
 
   function fieldRow(id, label, type, hint) {
     return '<label for="' + id + '">' + label + '</label>' +
@@ -24,7 +18,7 @@
     let html = '';
     if (state.provider === 'custom') {
       html += fieldRow('f-customUrl', 'Base URL endpoint', 'text',
-        'cth: https://api.contoh.com/v1 — tanpa /chat/completions di akhir. Key boleh kosong bila endpoint tidak butuh.');
+        'cth: https://api.contoh.com/v1, tanpa /chat/completions di akhir. Key boleh kosong bila endpoint tidak butuh.');
       html += '<div class="httpwarn" id="httpWarn"><b>HTTP tidak terenkripsi.</b> Key dan isi request bisa disadap di jaringan. ' +
         'Hanya untuk endpoint lokal/pribadi.<br><label style="margin-top:6px;font-weight:400">' +
         '<input type="checkbox" id="httpAck" style="width:auto"> Saya paham risikonya, lanjutkan dengan HTTP.</label></div>';
@@ -68,8 +62,6 @@
     fillForm();
   }
 
-  /* ---------- load / fill ---------- */
-
   async function load() {
     const keys = Object.keys(BACAAI_DEFAULTS).concat(['bacaaiAckedHttp', 'bacaaiCutOpacity', 'bacaaiPanelOpacity', 'bacaaiShowCutButton']);
     const v = await chrome.storage.local.get(keys);
@@ -88,7 +80,7 @@
     $('panelOpacityVal').textContent = String(paPct);
     $('showCutButton').checked = v.bacaaiShowCutButton === true;
     $('footer').textContent = 'BacaAI v' + chrome.runtime.getManifest().version +
-      ' — seleksi teks/kode atau potret area, simpan ke Library, proses dengan AI saat diminta.';
+      ': seleksi teks/kode atau potret area, simpan ke Library, proses dengan AI saat diminta.';
     const logo = $('logo');
     logo.addEventListener('error', () => { logo.style.display = 'none'; });
   }
@@ -122,8 +114,6 @@
       systemPrompt: val('systemPrompt')
     };
   }
-
-  /* ---------- validasi ---------- */
 
   function validate(cfg) {
     const errors = [];
@@ -164,7 +154,6 @@
     return null;
   }
 
-  /* Izin origin custom: dipanggil LANGSUNG dari user gesture, sebelum await lain. */
   async function ensureCustomPermission(url) {
     const u = new URL(url);
     const pattern = u.origin + '/*';
@@ -195,8 +184,6 @@
     r.innerHTML = html;
     r.style.display = 'block';
   }
-
-  /* ---------- aksi ---------- */
 
   async function onSave() {
     setStatus('', true);
@@ -285,8 +272,6 @@
   function escapeHtml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
-
-  /* ---------- init ---------- */
 
   document.querySelectorAll('.prov').forEach((card) => {
     card.addEventListener('click', () => selectProvider(card.dataset.p));
