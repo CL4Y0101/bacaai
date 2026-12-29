@@ -1,7 +1,3 @@
-/* BacaAI - regression test tahap A (Node, mock provider, tanpa API asli).
-   Menguji source background.js/storage.js yang sebenarnya via vm.
-   Bukan pengganti uji end-to-end Chrome (lihat TESTING.md).
-*/
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -18,7 +14,6 @@ function eq(name, a, b) {
   ok(name, JSON.stringify(a) === JSON.stringify(b), 'got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b));
 }
 
-/* ---------- stub chrome ---------- */
 const listeners = {};
 let storageData = {};
 let fetchImpl = null;
@@ -56,7 +51,6 @@ const chromeStub = {
     onClicked: { addListener: (fn) => { listeners.onClicked = fn; } },
     setBadgeText: () => {}, setBadgeBackgroundColor: () => {},
   },
-  commands: { onCommand: { addListener: (fn) => { listeners.onCommand = fn; } } },
   downloads: { download: async () => 1 },
   permissions: { contains: async () => true, request: async () => true },
   scripting: { executeScript: async () => {} },
@@ -75,7 +69,6 @@ function sseBody(chunks) {
   };
 }
 
-/* body yang menggantung sampai signal abort (simulasi stream macet) */
 function hangingBody(signal) {
   let rejectRead = null;
   signal.addEventListener('abort', () => {
@@ -94,7 +87,6 @@ function fakeFetch(url, opts) {
   throw new Error('fetch tidak di-stub untuk ' + url);
 }
 
-/* ---------- muat source asli ke vm ---------- */
 const ctx = vm.createContext({
   chrome: chromeStub,
   fetch: fakeFetch,
@@ -104,7 +96,7 @@ const ctx = vm.createContext({
   TextDecoder, TextEncoder, URL, Blob, DOMException,
   AbortController, AbortSignal, btoa, atob,
   crypto: require('crypto').webcrypto,
-  indexedDB: undefined, // storage IDB tidak diuji di Node (lihat TESTING.md)
+  indexedDB: undefined,
 });
 ctx.window = ctx;
 ctx.globalThis = ctx;
@@ -115,15 +107,15 @@ for (const f of ['defaults.js', 'storage.js', 'background.js']) {
 const G = (name) => vm.runInContext(name, ctx);
 
 async function main() {
-  /* ===== 1. SSE OpenAI: chunk terpotong, CRLF, multibyte ===== */
+
   {
     const readSSE = G('readSSE');
     const dispatch = G('sseDispatchOpenAI');
     const tokens = [];
-    // "héllo" dipotong tepat di tengah byte multibyte + CRLF
+
     const fullText = 'data: {"choices":[{"delta":{"content":"héllo"}}]}\r\n\r\ndata: {"choices":[{"delta":{"content":" dunia"}}]}\r\n\r\ndata: [DONE]\r\n\r\n';
     const fullBytes = new TextEncoder().encode(fullText);
-    const cutAt = fullBytes.indexOf(0xc3) + 1; // belah di tengah sequence 2-byte é
+    const cutAt = fullBytes.indexOf(0xc3) + 1;
     const raw1 = fullBytes.slice(0, cutAt);
     const raw2 = fullBytes.slice(cutAt);
     const head = {
@@ -138,7 +130,6 @@ async function main() {
     eq('sse-openai split/multibyte/crlf', tokens.join(''), 'héllo dunia');
   }
 
-  /* ===== 2. SSE berakhir tanpa terminator -> incomplete, bukan sukses ===== */
   {
     const readSSE = G('readSSE');
     const dispatch = G('sseDispatchOpenAI');
@@ -151,7 +142,6 @@ async function main() {
     eq('sse-openai token parsial tetap ada', tokens.join(''), 'parsial');
   }
 
-  /* ===== 2b. SSE tanpa [DONE] tapi ada finish_reason -> dianggap selesai, bukan incomplete ===== */
   {
     const readSSE = G('readSSE');
     const dispatch = G('sseDispatchOpenAI');
@@ -168,7 +158,6 @@ async function main() {
     eq('sse-openai token utuh', tokens.join(''), 'Gambar tidak memuat teks.');
   }
 
-  /* ===== 3. Anthropic: delta ok, error event dipropagasi ===== */
   {
     const readSSE = G('readSSE');
     const dispatch = G('sseDispatchAnthropic');
@@ -188,7 +177,6 @@ async function main() {
     ok('sse-anthropic error event dipropagasi', !!(err && /Overloaded/.test(err.message)), err && err.message);
   }
 
-  /* ===== 4. fetchHead: connect timeout ===== */
   {
     const fetchHead = G('fetchHead');
     fetchImpl = (url, opts) => new Promise((_, rej) => {
@@ -201,7 +189,6 @@ async function main() {
     fetchImpl = null;
   }
 
-  /* ===== 5. readSSE: idle timeout saat body macet ===== */
   {
     const readSSE = G('readSSE');
     const dispatch = G('sseDispatchOpenAI');
@@ -213,7 +200,6 @@ async function main() {
     ok('readSSE idle timeout', !!(err && /tidak ada data selama/.test(err.message)), err && err.message);
   }
 
-  /* ===== 6. abort eksternal (Stop) ===== */
   {
     const fetchHead = G('fetchHead');
     const ext = new AbortController();
@@ -228,16 +214,15 @@ async function main() {
     fetchImpl = null;
   }
 
-  /* ===== 7. computeCrop ===== */
   {
     const computeCrop = G('computeCrop');
-    // dpr 2: bitmap 2000x1600, viewport 1000x800
+
     eq('computeCrop dpr2', computeCrop({ x: 10, y: 20, w: 100, h: 50 }, { innerWidth: 1000, innerHeight: 800 }, 2000, 1600),
       { sx: 20, sy: 40, sw: 200, sh: 100 });
-    // zoom 125%: viewport css mengecil, bitmap tetap
+
     eq('computeCrop zoom', computeCrop({ x: 0, y: 0, w: 800, h: 600 }, { innerWidth: 800, innerHeight: 600 }, 2000, 1500),
       { sx: 0, sy: 0, sw: 2000, sh: 1500 });
-    // clamp tepi
+
     const c = computeCrop({ x: 990, y: 790, w: 100, h: 100 }, { innerWidth: 1000, innerHeight: 800 }, 2000, 1600);
     ok('computeCrop clamp tepi', c.sx + c.sw <= 2000 && c.sy + c.sh <= 1600, JSON.stringify(c));
     let threw = false;
@@ -245,7 +230,6 @@ async function main() {
     ok('computeCrop tolak NaN', threw);
   }
 
-  /* ===== 8. whitespace dipertahankan ===== */
   {
     const buildTextPrompt = G('buildTextPrompt');
     const raw = '    const x = 1;\n\treturn x;\n';
@@ -253,7 +237,6 @@ async function main() {
     ok('whitespace kode utuh di prompt', p.includes(raw), JSON.stringify(p.slice(0, 80)));
   }
 
-  /* ===== 9. util: normalizeBaseUrl, authHeaders, checkSender ===== */
   {
     const normalizeBaseUrl = G('normalizeBaseUrl');
     eq('normalizeBaseUrl tidak ganda', normalizeBaseUrl('https://a.test/v1/chat/completions'), 'https://a.test/v1');
@@ -268,7 +251,6 @@ async function main() {
     ok('checkSender tolak pengirim asing', threw);
   }
 
-  /* ===== 10. alur port end-to-end dengan mock fetch ===== */
   {
     storageData = { provider: 'openai', openaiKey: 'k-test', openaiModel: 'gpt-4o-mini' };
     let lastAskBody = null;
@@ -297,7 +279,6 @@ async function main() {
     eq('port e2e token', chunk && chunk.text, 'bacaai');
     ok('port e2e requestId konsisten', port.posted.every((p) => p.requestId === 'r-e2e-1'));
 
-    /* follow-up: history ikut terkirim, pertanyaan lanjutan jadi turn user terakhir */
     const sanitizeHistory = G('sanitizeHistory');
     eq('sanitizeHistory buang role asing dan turn kosong',
       sanitizeHistory([{ role: 'system', text: 'x' }, { role: 'user', text: 'halo' }, { role: 'assistant', text: '  ' }]),
@@ -321,7 +302,6 @@ async function main() {
       followMsgs[followMsgs.length - 1].content === 'contohnya gimana?',
       JSON.stringify(followMsgs).slice(0, 300));
 
-    /* stop membatalkan */
     const port2 = {
       name: 'bacaai-stream',
       sender: { id: 'test-ext-id', tab: { id: 7, windowId: 1 } },
@@ -344,7 +324,6 @@ async function main() {
     fetchImpl = null;
   }
 
-  /* ===== 11. validasi import ===== */
   {
     const bacaaiValidateImport = G('bacaaiValidateImport');
     const good = {
@@ -378,7 +357,6 @@ async function main() {
   console.log('\n' + results.join('\n'));
   console.log('\n' + passed + ' lulus, ' + failed + ' gagal');
 
-  /* ===== TAHAP B: capture pipeline, ask-snippet, ui-pref ===== */
   await stageB();
 
   console.log('\n--- tahap B ---');
@@ -389,11 +367,11 @@ async function main() {
 
 async function stageB() {
   results._bStart = results.length;
-  const ctxB = vm.createContext ? null : null; // reuse ctx utama
-  // stub API bitmap/canvas di context utama (lookup dinamis saat dipanggil)
-  G('Object'); // noop
+  const ctxB = vm.createContext ? null : null;
+
+  G('Object');
   const nodeFetch = fetch;
-  // pasang stub ke context via runInContext assignment
+
   vm.runInContext(`
     globalThis.createImageBitmap = async (blob) => ({ width: 2000, height: 1600, close: () => {} });
     globalThis.OffscreenCanvas = class {
@@ -428,7 +406,6 @@ async function stageB() {
   });
   const tabSender = { id: 'test-ext-id', tab: { id: 5, windowId: 1, url: 'https://contoh.test/hal', title: 'Halaman' } };
 
-  /* fetch: data: URL -> fetch asli; sisanya -> tangkap body */
   let lastBody = null;
   fetchImpl = async (url, opts) => {
     if (String(url).startsWith('data:')) return nodeFetch(url, opts);
@@ -436,7 +413,6 @@ async function stageB() {
     return { ok: true, status: 200, body: sseBody(['data: [DONE]\n\n']) };
   };
 
-  /* 1. capture-region: crop tersimpan sebagai draft, full screenshot dibuang */
   {
     const res = await sendOneShot({
       type: 'capture-region',
@@ -453,7 +429,6 @@ async function stageB() {
     ok('full viewport tidak tersimpan di blob', !cropB64.includes(FULL_B64.slice(0, 40)));
   }
 
-  /* 2. ask-snippet dari library: hanya crop yang dikirim ke provider */
   {
     const draftId = [...memSnippets.keys()][0];
     storageData = { provider: 'openai', openaiKey: 'k', openaiModel: 'm' };
@@ -477,7 +452,6 @@ async function stageB() {
     ok('ask-snippet meta ada provider/model', !!(done && done.meta && done.meta.provider === 'openai'));
   }
 
-  /* 3. ask-snippet dari web ditolak */
   {
     const port = {
       name: 'bacaai-stream',
@@ -495,7 +469,6 @@ async function stageB() {
     ok('ask-snippet dari web ditolak', !!err, JSON.stringify(port.posted.map((p) => p.type)));
   }
 
-  /* 4. ui-pref: hanya field allowlist, bukan seluruh settings */
   {
     storageData = { provider: 'openai', openaiKey: 'RAHASIA', bacaaiBtnLeft: 111, bacaaiBtnTop: 222 };
     const r = await sendOneShot({ type: 'ui-pref-get' }, { id: 'test-ext-id', tab: { id: 5 } });
@@ -516,7 +489,6 @@ async function stageB() {
     eq('ui-pref-set tersimpan', [storageData.bacaaiBtnLeft, storageData.bacaaiBtnTop], [10, 20]);
   }
 
-  /* 5. save-text-snippet: whitespace identik */
   {
     const raw = '    const x = 1;\n\treturn x;\n';
     const r = await sendOneShot({ type: 'save-text-snippet', snippet: { text: raw, isCode: true, language: 'js', title: 't', sourceUrl: 'https://a.test/', sourceTitle: 't' } }, tabSender);
@@ -525,13 +497,11 @@ async function stageB() {
     eq('whitespace tersimpan identik', s && s.content, raw);
   }
 
-  /* 6. pesan tak dikenal ditolak */
   {
     const r = await sendOneShot({ type: 'fetch-apapun', url: 'https://jahat.test/' }, tabSender);
     ok('pesan tak dikenal ditolak', !!(r && !r.ok), JSON.stringify(r));
   }
 
-  /* 7. handoff capture -> ask: content memakai blobId, bukan snippet id */
   {
     const res = await sendOneShot({
       type: 'capture-region',
@@ -539,14 +509,13 @@ async function stageB() {
       metrics: { innerWidth: 1000, innerHeight: 800, scrollX: 0, scrollY: 0, dpr: 2 },
     }, tabSender);
     ok('capture mengembalikan blobId terpisah', !!(res && res.ok && typeof res.blobId === 'string' && res.blobId !== res.id), JSON.stringify(res).slice(0, 200));
-    // mapping ala content.js (diperbaiki): imageId = res.blobId
+
     const rec = await G('BacaAIStore').getBlob(res.blobId);
     ok('getBlob(imageId hasil mapping) ketemu', !!(rec && rec.blob));
     const wrong = await G('BacaAIStore').getBlob(res.id);
     ok('getBlob(snippet id) tidak ketemu (mapping lama salah)', !wrong);
   }
 
-  /* 8. ask langsung dari tab: imageId = blobId -> provider menerima crop */
   {
     const res = await sendOneShot({
       type: 'capture-region',
@@ -575,7 +544,6 @@ async function stageB() {
     ok('ask imageId=blobId -> done', !!done, JSON.stringify(port.posted.map((p) => p.type)) + ' ' + (err && err.message));
     ok('payload ask berisi crop', String(lastBody || '').includes(Buffer.from('CROP-BYTES').toString('base64')));
 
-    /* 9. mapping lama (imageId = snippet id) -> error jelas, bukan hang */
     const port2 = mkPort();
     listeners.onConnect(port2);
     port2._m({ type: 'ask', requestId: 'r-b9', action: 'explain', question: '', draft: { kind: 'image', imageId: res.id } });
